@@ -62,9 +62,9 @@ BLOCOS = [
     dict(id='s10', a='frase:s10', vis=[(52.10, ('br', 'C0042', 3.0)), (99, ('int', 'L'))]),
     dict(id='s11', a='frase:s11', vis=[(99, ('int', 'C'))]),
     # ele olhava pra cima e hesitava ("Agora... que"): vira tipografia e a pausa da hesitacao sai por baixo
-    dict(id='s12a1', a=('C0011', 62.10, 62.78), vis=[(99, ('int', 'L'))]),
+    dict(id='s12a1', a=('C0011', 62.10, 62.86), vis=[(99, ('int', 'L'))]),
     dict(id='s12a2', a=('C0011', 62.92, 65.65), vis=[(99, ('int', 'L'))]),
-    dict(id='s12b', a=('C0010', 70.80, 76.66), vis=[(72.50, ('int', 'M')), (99, ('int', 'C'))]),
+    dict(id='s12b', a=('C0010', 70.80, 76.77), vis=[(72.50, ('int', 'M')), (99, ('int', 'C'))]),
     dict(id='fim', tipo='fim', dur=5.0),
 ]
 ESPERADO = {'s12a1': 'Agora', 's12a2': 'que você já sabe como funciona o nosso suporte,'}   # texto de bloco que divide uma frase

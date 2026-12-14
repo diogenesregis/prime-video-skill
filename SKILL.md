@@ -106,6 +106,7 @@ Detalhes em `references/magnific.md`.
 - **Nome e cargo** só confirmados com o Diógenes. Na fachada não pode aparecer a placa da BORBA, a outra empresa do prédio (`scripts/extras/retoque.py`).
 - **Monólogo não leva cartela de pergunta.** Entrevista leva a pergunta do entrevistador como cartela.
 - **Fim:** a última frase termina no rosto olhando pra câmera, e o encerramento nasce desse quadro.
+- **A palavra morre inteira.** O áudio de cada fala vai até a cauda da última palavra cair a ~−45 dB, incluindo o soltar de ar do "-ção". Num corte feito à mão, não pare no fim que o Whisper marca. O `revisa.py` acusa quando a voz ainda está soando no fim do bloco: no suporte, o "solução" do fim saiu "cortando".
 
 ## Áudio
 

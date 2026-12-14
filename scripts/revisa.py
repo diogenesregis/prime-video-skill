@@ -6,7 +6,7 @@ import json, os, subprocess, sys, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(__file__))
-from comum import E, FPS, fonte_qa
+from comum import E, TMP, FPS, fonte_qa
 from linha import CARDS
 import projeto as P
 import cor as C
@@ -51,6 +51,22 @@ for i, b in enumerate(B):
     print('%-5s termina em "%s" | respiro %.2f s | depois: %s %s' % (b['id'], ult[0], resp, prox, '' if ok else '  <-- ABRUPTO'))
     if not ok:
         problemas.append(f"{b['id']}: fala termina em '{ult[0]}' com {resp:.2f} s antes de {prox}")
+
+# 1a) cauda da ultima palavra: nos ultimos 40 ms do bloco a voz ja tem que ter morrido (senao soa "cortando")
+_vz = subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{TMP}/voz.wav', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout
+_vz = np.frombuffer(_vz, np.float32)
+print('\n== cauda da ultima palavra de cada fala')
+for i, b in enumerate(B):
+    if b['tipo'] != 'fala':
+        continue
+    prox = B[i + 1] if i + 1 < len(B) else None
+    if prox is not None and prox['tipo'] == 'fala' and prox['a'][0] == b['a'][0] and abs(prox['a'][1] - b['a'][2]) < 0.2:
+        continue   # emenda dentro da mesma fala (o som continua)
+    f1 = int((b['ini'] + b['n']) / FPS * 16000)
+    nivel = 20 * np.log10(np.sqrt(np.mean(_vz[max(0, f1 - 640):f1] ** 2)) + 1e-9)
+    if nivel > -38:
+        print('%-6s termina com a voz a %.0f dB  <-- CORTANDO A CAUDA' % (b['id'], nivel))
+        problemas.append(f"{b['id']}: fala termina com a voz ainda soando ({nivel:.0f} dB): estenda o fim ate a palavra morrer")
 
 # 1b) entrada depois das cartelas: a fala tem que comecar logo (<= 0,2 s)
 print('\n== entrada da fala depois das cartelas')

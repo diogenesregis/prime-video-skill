@@ -15,6 +15,7 @@ O `revisa.py` confere:
 - quadros repetidos;
 - nível do áudio;
 - `freezedetect` fora das tipografias e do logo: imagem parada no meio é câmera atrás de parede ou peça errada.
+- cauda da última palavra: nos 40 ms finais de cada fala a voz já tem que estar abaixo de −38 dB. Se não estiver, a palavra está "cortando"; estenda o fim do bloco (com voz limpa, só até onde o trecho limpo vai).
 
 Gera também estas folhas:
 - `verify/rev_emendas_*.jpg`: 4 quadros em cada troca de plano;
