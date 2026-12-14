@@ -1,0 +1,10 @@
+Fontes incluidas (Google Fonts, uso e redistribuicao livres pela SIL Open Font License 1.1):
+
+InterTight-VariableFont_wght.ttf
+  Copyright 2022 The Inter Tight Project Authors (https://github.com/rsms/inter)
+Syncopate-Regular.ttf / Syncopate-Bold.ttf
+  Copyright (c) 2011, Astigmatic One Eye Typographic Institute (www.astigmatic.com), Reserved Font Name 'Syncopate'
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is available with a FAQ at: https://openfontlicense.org
+(o aviso de licenca tambem vai dentro de cada arquivo .ttf)
