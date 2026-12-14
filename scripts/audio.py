@@ -61,11 +61,18 @@ def voz():
         return float(np.sqrt((e[e > lim] ** 2).mean()))
     niveis = [20 * np.log10(rms_fala(x) + 1e-9) for _, x in pedacos]
     alvo = float(np.median(niveis))
+    ultimo = {}   # fala que fecha um trecho (vem cartela ou o fim depois): a cauda some devagar, sem "cortar" a palavra
+    blocos = edl['blocos']
+    for i, bl in enumerate(blocos):
+        if bl['tipo'] == 'fala':
+            prox = blocos[i + 1] if i + 1 < len(blocos) else None
+            ultimo[bl['id']] = prox is None or prox['tipo'] in ('card', 'fim')
     for (a, x), nv in zip(pedacos, niveis):
         g = float(np.clip(alvo - nv, -3, 3))
         x = x * 10 ** (g / 20)
         x[:f] *= rampa(f)
-        x[-f:] *= rampa(f, False)
+        fo = int(0.15 * SR) if ultimo.get(a['bloco']) else f
+        x[-fo:] *= rampa(fo, False)
         i0 = int(round(a['tl'] / FPS * SR))
         n = len(x)
         v[i0:i0 + n] += x[:N - i0]
