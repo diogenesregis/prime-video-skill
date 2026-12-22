@@ -60,14 +60,30 @@ def transcreve(wav, prompt=None, palavras=True):
     except ImportError:
         pass
     from faster_whisper import WhisperModel
-    if 'fw' not in _modelo:
+    # o som vai ja lido pelo ffmpeg: o faster-whisper 1.2.1 nao abre arquivo com o PyAV 19 (erro 'metadata_errors', 22/12/2026)
+    som = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', wav, '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'],
+                                       capture_output=True).stdout, np.float32)
+    if not len(som):
+        raise SystemExit(f'nao li o som de {wav}')
+    modelo = os.environ.get('WHISPER_MODELO', 'large-v3')
+    try:
+        import ctranslate2
+        placa = ctranslate2.get_cuda_device_count() > 0
+    except Exception:
+        placa = False
+    for disp, tipo in ([('cuda', 'float16')] if placa and not _modelo.get('sem_placa') else []) + [('cpu', 'int8')]:
         try:
-            _modelo['fw'] = WhisperModel('large-v3', device='cuda', compute_type='float16')
-        except Exception:
-            _modelo['fw'] = WhisperModel(os.environ.get('WHISPER_MODELO', 'large-v3'), device='cpu', compute_type='int8')
-    segs, _ = _modelo['fw'].transcribe(wav, language='pt', word_timestamps=palavras, initial_prompt=prompt,
-                                       condition_on_previous_text=False, vad_filter=False)
-    segs = list(segs)
+            if (disp, tipo) not in _modelo:
+                _modelo[(disp, tipo)] = WhisperModel(modelo, device=disp, compute_type=tipo)
+            segs, _ = _modelo[(disp, tipo)].transcribe(som, language='pt', word_timestamps=palavras, initial_prompt=prompt,
+                                                       condition_on_previous_text=False, vad_filter=False)
+            segs = list(segs)   # a transcricao acontece aqui: placa sem as bibliotecas da CUDA so falha neste ponto
+            break
+        except Exception as e:
+            if disp == 'cpu':
+                raise
+            _modelo['sem_placa'] = True
+            print('sem a placa de video, vai pelo processador:', str(e)[:120], file=sys.stderr)
     ws = [(w.word.strip(), float(w.start), float(w.end)) for s in segs for w in (s.words or [])]
     return ws, ' '.join(s.text.strip() for s in segs)
 
@@ -111,8 +127,8 @@ def so_online(path):
             o = subprocess.run(['ls', '-lO', path], capture_output=True, text=True).stdout
             return 'dataless' in o
         if WIN:
-            o = subprocess.run(['attrib', path], capture_output=True, text=True).stdout
-            return ' O ' in o or o[:12].strip().endswith('U')
+            a = os.stat(path).st_file_attributes
+            return bool(a & (0x400000 | 0x40000 | 0x1000))   # RECALL_ON_DATA_ACCESS | RECALL_ON_OPEN | OFFLINE
     except Exception:
         pass
     return False

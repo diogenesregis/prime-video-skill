@@ -24,5 +24,5 @@ y = np.concatenate(partes)
 os.makedirs(f'{E}/audio/limpa', exist_ok=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'pcm_s16le',
                 f'{E}/audio/limpa/voz_usada.wav'], input=y.tobytes(), check=True)
-json.dump(mapa, open(f'{E}/audio/limpa/mapa.json', 'w'), indent=1)
+json.dump(mapa, open(f'{E}/audio/limpa/mapa.json', 'w', encoding='utf-8'), indent=1)
 print('%.1f s em %d trechos -> audio/limpa/voz_usada.wav (%d bytes)' % (len(y) / SR, len(mapa), os.path.getsize(f'{E}/audio/limpa/voz_usada.wav')))

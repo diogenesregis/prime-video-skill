@@ -94,7 +94,7 @@ def grava_cube(path, s, r, N=33, perfil=None):
     B, G, R = np.meshgrid(g, g, g, indexing='ij')   # R varia mais rapido
     rgb = np.stack([R, G, B], -1).reshape(-1, 3)
     out = lab2rgb(transforma(rgb2lab(rgb), s, r, perfil))
-    with open(path, 'w') as f:
+    with open(path, 'w', encoding='utf-8') as f:
         f.write(f'LUT_3D_SIZE {N}\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n')
         for v in out:
             f.write('%.6f %.6f %.6f\n' % tuple(v))

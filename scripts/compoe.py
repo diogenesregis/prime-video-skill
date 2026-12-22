@@ -681,7 +681,7 @@ CTX = {}
 
 def prepara():
     legs = legendas()
-    json.dump(legs, open(f'{E}/legendas.json', 'w'), ensure_ascii=False, indent=1)
+    json.dump(legs, open(f'{E}/legendas.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     CTX['legs'] = legs
     CTX['leg_imgs'] = {}
     bl_de = np.zeros(TOTAL, int)

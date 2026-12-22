@@ -23,6 +23,9 @@ No Windows use `python`, não `python3`.
 ## Fontes
 Inter Tight e Syncopate vêm na skill (`assets/fontes`, licença livre OFL), com o logo da Prime em `assets/marca`. O `projeto_novo.py` copia tudo para cada projeto; não precisa instalar no sistema.
 
+## Preparar e testar de uma vez
+`python scripts/prepara_pc.py` (de dentro da pasta da skill) confere o ffmpeg, instala o que faltar e testa o Whisper, as fontes e a chave. Tem que terminar em `TUDO PRONTO`. No Windows o Whisper é o faster-whisper; o som vai lido pelo ffmpeg (o faster-whisper 1.2.1 não abre arquivo com o PyAV 19), e se a placa NVIDIA não tiver as bibliotecas da CUDA ele passa sozinho para o processador.
+
 ## Teste rápido
 ```
 python <pasta-da-skill>/scripts/projeto_novo.py "C:\Videos\PRIME TESTE"

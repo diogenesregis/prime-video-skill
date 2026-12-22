@@ -1,19 +1,28 @@
 # prime-video: skill do Claude para os vídeos da Prime Tecnologia
 
-Padrão de edição dos vídeos da Prime (@primeparacartorios), tirado dos dois vídeos aprovados pelo cliente: o documentário do fundador e o Reels do suporte. Cobre cortes, enquadramentos, cor e filtro, legenda, tipografia, efeitos, trilha, capa, revisão e entrega. Funciona no Windows e no Mac.
+Padrão de edição dos vídeos da Prime (@primeparacartorios), tirado dos dois vídeos aprovados pelo cliente: o documentário do fundador e o Reels do suporte. Cobre cortes, enquadramentos, cor e filtro, legenda, tipografia, efeitos, trilha, capa, revisão e entrega. Roda no **Windows** e no **Mac**, com ferramentas grátis.
 
 ## Instalar (instruções para o Claude)
-1. Clone este repositório como pasta de skill do usuário:
-   - Windows: `git clone https://github.com/diogenesregis/prime-video-skill "$env:USERPROFILE\.claude\skills\prime-video"` (PowerShell) ou `git clone https://github.com/diogenesregis/prime-video-skill ~/.claude/skills/prime-video` (Git Bash)
-   - Mac: `git clone https://github.com/diogenesregis/prime-video-skill ~/.claude/skills/prime-video`
-   - Sem git: baixe https://github.com/diogenesregis/prime-video-skill/archive/refs/heads/main.zip e descompacte o conteúdo em `~/.claude/skills/prime-video/`. O `SKILL.md` tem que ficar direto dentro dessa pasta.
-2. Prepare o computador seguindo `references/instalacao.md`: Python, ffmpeg, bibliotecas e Whisper.
-3. Chave do Magnific: peça ao usuário para rodar ele mesmo, no terminal, `python -m keyring set magnific-api-key prime` e colar a chave quando pedir. Nunca peça a chave no chat nem grave em arquivo.
-4. O logo da Prime não vai neste repositório. O `compoe.py` pega o logo branco da pasta do cliente no OneDrive da agência (`Identidade Visual Clientes/PRIME TECNOLOGIA/ID VISUAL/prime1 1.png`). Se o OneDrive estiver em outro lugar, copie esse arquivo para `edit/fonts/logo_branco.png` do projeto.
-5. Em cada projeto, ajuste `PASTA` em `edit/src/projeto.py` para o caminho do OneDrive neste computador.
-6. Avise que a skill só aparece numa conversa nova do Claude Code.
 
-## Atualizar
-`git -C ~/.claude/skills/prime-video pull` (Windows: `git -C "$env:USERPROFILE\.claude\skills\prime-video" pull`).
+O repositório é público: não precisa de login no GitHub.
+
+**1. Baixe a skill direto na pasta de skills.** O `SKILL.md` tem que ficar direto dentro de `~/.claude/skills/prime-video/`.
+- Windows (PowerShell): `git clone https://github.com/diogenesregis/prime-video-skill "$env:USERPROFILE\.claude\skills\prime-video"`
+- Mac ou Git Bash: `git clone https://github.com/diogenesregis/prime-video-skill ~/.claude/skills/prime-video`
+
+**2. Prepare o computador.** Siga `references/instalacao.md` (Python e ffmpeg) e rode `python scripts/prepara_pc.py`. Ele instala as bibliotecas que faltam e testa o ffmpeg, o Whisper (baixa o modelo na 1ª vez) e as fontes. Só siga quando terminar em `TUDO PRONTO`.
+
+**3. Chaves nunca no chat nem em arquivo da skill.** A do Magnific fica no cofre do sistema. Peça ao usuário para rodar ele mesmo, no terminal, `python -m keyring set magnific-api-key prime` e colar a chave quando pedir.
+
+**4. Logo.** O logo da Prime não vai neste repositório. O `compoe.py` pega o logo branco da pasta do cliente no OneDrive da agência (`Identidade Visual Clientes/PRIME TECNOLOGIA/ID VISUAL/prime1 1.png`). Se o OneDrive estiver em outro lugar, copie esse arquivo para `edit/fonts/logo_branco.png` do projeto. Em cada projeto, ajuste `PASTA` em `edit/src/projeto.py` para o caminho do OneDrive neste computador.
+
+**5. Use no mesmo chat.** Leia o `SKILL.md` inteiro logo depois de instalar ou atualizar e siga por ele. Não precisa abrir outra conversa.
+
+## Atualizar (instruções para o Claude)
+
+1. Dentro de `~/.claude/skills/prime-video`, rode `git pull`. Se acusar mudança local, guarde com `git stash` e puxe de novo. Se a pasta não veio do git, renomeie a antiga e clone de novo.
+2. Rode `python scripts/prepara_pc.py` até dar `TUDO PRONTO`.
+3. Leia o `SKILL.md` inteiro de novo: o que estava neste chat é da versão antiga.
+4. Projeto começado na versão antiga: rode o `projeto_novo.py` na mesma pasta. Ele troca o motor em `edit/src` e não mexe no `projeto.py`.
 
 Fontes incluídas (Inter Tight e Syncopate) sob a SIL Open Font License 1.1; veja `assets/fontes/LICENCA-FONTES.txt`.

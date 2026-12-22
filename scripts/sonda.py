@@ -18,13 +18,18 @@ for c in clipes:
     giro = P.GIRO_BROLL if c not in P.TAKES and c not in P.STOCK else (P.GIRO_FALA if c in P.TAKES else 'null')
     ims, t = [], 0.3
     while t < dur - 0.2:
-        r = subprocess.run(['ffmpeg', '-v', 'error', '-skip_frame', 'nokey', '-ss', f'{t:.2f}', '-i', f, '-frames:v', '1',
-                            '-vf', f'{giro},scale={tw}:{th}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+        r = b''
+        for rapido in (True, False):   # so quadro-chave (rapido); arquivo com poucos quadros-chave: decodifica normal
+            r = subprocess.run(['ffmpeg', '-v', 'error'] + (['-skip_frame', 'nokey'] if rapido else []) + ['-ss', f'{t:.2f}', '-i', f,
+                                '-frames:v', '1', '-vf', f'{giro},scale={tw}:{th}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                               capture_output=True).stdout
+            if len(r) == tw * th * 3:
+                break
         if len(r) == tw * th * 3:
             ims.append((t, Image.frombytes('RGB', (tw, th), r)))
         t += passo
     rows.append((c, ims))
-n = max(len(i) for _, i in rows)
+n = max([len(i) for _, i in rows] + [1])
 fol = Image.new('RGB', (n * tw, len(rows) * (th + 16)), (15, 15, 15))
 d = ImageDraw.Draw(fol)
 for k, (c, ims) in enumerate(rows):

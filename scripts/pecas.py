@@ -32,13 +32,13 @@ def filtro(p, i=None):
     g = geo(p)
     if p['tipo'] == 'int':
         cor = COR
-        lut = f'{TMP}/luts/int_{p["clipe"]}.cube'
-        if os.path.exists(lut):
+        lut = f'luts/int_{p["clipe"]}.cube'   # relativo a _render (o ffmpeg roda la dentro): "C:" quebra o filtro no Windows
+        if os.path.exists(os.path.join(TMP, lut)):
             cor += f',lut3d=file={lut}:interp=tetrahedral'
     else:
         cor = COR if p['tipo'] == 'br' else COR_BANCO
-        lut = f'{TMP}/luts/{i:03d}.cube' if i is not None else None
-        if lut and os.path.exists(lut):
+        lut = f'luts/{i:03d}.cube' if i is not None else None
+        if lut and os.path.exists(os.path.join(TMP, lut)):
             cor = f'lut3d=file={lut}:interp=tetrahedral'
         if p['tipo'] == 'stock':   # banco a 23,976/25: cada quadro uma vez a 29,97 (sem quadro repetido)
             g = 'setpts=N/(30000/1001)/TB,' + g
@@ -60,7 +60,7 @@ def faz(i, p):
         ent = int(p['ent'] * FPS + 1e-6) / FPS   # entrada exata em quadros: floor (round repete quadro)
         cmd = ['ffmpeg', '-v', 'error', '-y', '-ss', f'{ent:.4f}', '-i', fonte(p['clipe']), '-frames:v', str(n),
                '-vf', filtro(p, i), '-fps_mode', 'passthrough'] + comum
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, cwd=TMP)
     q = subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries',
                         'stream=nb_read_frames', '-of', 'csv=p=0', out], capture_output=True, text=True).stdout.strip()
     return i, p['bloco'], p['tipo'], p['clipe'], n, int((q.split() or ['0'])[0])
@@ -84,7 +84,7 @@ if __name__ == '__main__':
     ruins = [r for r in res if r[4] != r[5]]
     if ruins:
         sys.exit('QUADROS ERRADOS: %s' % ruins)
-    with open(f'{TMP}/pecas/lista.txt', 'w') as f:
+    with open(f'{TMP}/pecas/lista.txt', 'w', encoding='utf-8') as f:   # o ffmpeg le a lista em UTF-8
         for i in range(len(pecas)):
             f.write("file '%s'\n" % f'{TMP}/pecas/{i:03d}.mov'.replace('\\', '/'))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{TMP}/pecas/lista.txt', '-c', 'copy', f'{TMP}/base.mov'], check=True)

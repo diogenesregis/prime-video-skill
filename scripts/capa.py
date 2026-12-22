@@ -18,11 +18,11 @@ take = sys.argv[1] if len(sys.argv) > 2 else P.CAPA['take']
 t = float(sys.argv[2]) if len(sys.argv) > 2 else P.CAPA['tempo']
 linhas = P.CAPA.get('linhas') or P.GANCHO
 c = P.ENQ['C']
-lut = f'{TMP}/luts/int_{take}.cube'
+lut = f'luts/int_{take}.cube'   # relativo a _render (o ffmpeg roda la dentro): "C:" quebra o filtro no Windows
 vf = (f"{P.GIRO_FALA},crop={c[0]}:{c[1]}:{c[2]}:{c[3]},scale=1080:1920:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt709,"
-      f"format=gbrp10le,{COR}" + (f",lut3d=file={lut}:interp=tetrahedral" if os.path.exists(lut) else '') + ",format=rgb24")
+      f"format=gbrp10le,{COR}" + (f",lut3d=file={lut}:interp=tetrahedral" if os.path.exists(os.path.join(TMP, lut)) else '') + ",format=rgb24")
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t}', '-i', fonte(take), '-frames:v', '1', '-vf', vf, '-f', 'rawvideo', '-'],
-                     capture_output=True, check=True).stdout
+                     capture_output=True, check=True, cwd=TMP).stdout
 fr = np.frombuffer(raw, np.uint8).reshape(1920, 1080, 3).astype(np.float32) / 255
 fr = FI.aplica(fr, 0, CP.ROSTO['C'])
 y = np.linspace(0, 1, 1920)[:, None, None]

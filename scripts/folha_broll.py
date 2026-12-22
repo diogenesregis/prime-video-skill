@@ -22,8 +22,13 @@ for n in nomes:
     dur = float(o)
     ims = []
     for k in range(3):
-        r = subprocess.run(['ffmpeg', '-v', 'error', '-skip_frame', 'nokey', '-ss', f'{dur * (k + 0.5) / 3:.2f}', '-i', f, '-frames:v', '1',
-                            '-vf', f'{P.GIRO_BROLL},scale={tw}:{th}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+        r = b''
+        for rapido in (True, False):   # so quadro-chave (rapido); arquivo com poucos quadros-chave: decodifica normal
+            r = subprocess.run(['ffmpeg', '-v', 'error'] + (['-skip_frame', 'nokey'] if rapido else []) + ['-ss', f'{dur * (k + 0.5) / 3:.2f}',
+                                '-i', f, '-frames:v', '1', '-vf', f'{P.GIRO_BROLL},scale={tw}:{th}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+                               capture_output=True).stdout
+            if len(r) == tw * th * 3:
+                break
         ims.append(Image.frombytes('RGB', (tw, th), r) if len(r) == tw * th * 3 else Image.new('RGB', (tw, th)))
     thumbs[n] = (dur, ims)
 os.makedirs(f'{E}/verify', exist_ok=True)
