@@ -1,6 +1,6 @@
 # Identidade visual da Prime nos vídeos (medidas)
 
-Tudo em 1080x1920 a 29,97 qps. Os números foram tirados dos dois vídeos aprovados (documentário do Bierley e Reels do suporte). O código que desenha cada elemento está em `scripts/compoe.py`.
+Tudo em 1080x1920 a 29,97 qps. Os números foram tirados dos vídeos aprovados. O código que desenha cada elemento está em `scripts/compoe.py`.
 
 ## Marca
 - Azul Prime `#00509F`, azul-claro `#96BAE4`, cinza-claro `#F5F5F5` e quase preto `#0B0B0B`.
@@ -13,11 +13,10 @@ Tudo em 1080x1920 a 29,97 qps. Os números foram tirados dos dois vídeos aprova
 
 ## Elementos (posição, tamanho, animação)
 
-**Gancho (0 a ~3 s).** O texto é o da CAPA do card, em até 3 linhas.
-- Inter Tight 76 px, linha a cada 92 px, x 80, a partir de y 300, com sombra suave forte.
-- Linha *n* entra no quadro 5 + 5n: sobe 28 px e aparece em 7 quadros (ease-out cúbico).
-- Atrás do texto, um degradê escuro no topo, de 0,86 até y 1200.
-- O título some nos últimos 6 quadros do gancho, antes da voz.
+**Começo.** O 1º quadro já é a pessoa falando, em M ou C, com a legenda da 1ª palavra e a trilha num bumbo.
+- Não tem título, vinheta, logo nem plano da sede antes da fala. O bloco `hook` do motor existe só para abrir projeto antigo.
+- A 1ª palavra soa até 0,25 s depois do 1º quadro. Corte o respiro e o estalo de boca antes dela.
+- O texto da CAPA fica na imagem de capa.
 
 **Legenda.**
 - Inter Tight 600, 46 px, branca, contorno preto de 2 px e sombra (raio 9, força 0,55).
@@ -33,7 +32,8 @@ Tudo em 1080x1920 a 29,97 qps. Os números foram tirados dos dois vídeos aprova
 - Linha azul-claro de 2 px em y 1236, que cresce até 320 px.
 - Nome em Syncopate Bold 30 px, caixa alta, espaçamento 3, em y 1182.
 - Cargo em Inter Tight 450, 32 px, em y 1250.
-- Nome e cargo entram nos quadros 4 e 7 e saem a partir do quadro 160.
+- Nome e cargo entram nos quadros 4 e 7 e saem a partir do quadro 160 (`LT_FIM`).
+- Se a 1ª aparição durar menos de 2 s, use `LT_PLANO = 1`: o nome entra na 2ª, com tempo de ler. Nunca junto de uma tipografia.
 
 **Placa de lugar (super).**
 - Marinho `#06213F` com alfa 215 e barra azul-claro de 3 px à esquerda.
@@ -81,14 +81,18 @@ Tudo em 1080x1920 a 29,97 qps. Os números foram tirados dos dois vídeos aprova
    - grão fino de 0,010.
 
    Meta: o 98º percentil de L abaixo de 92 em todo plano.
+5. **Acerto de um plano só:** `CLAREIA` levanta plano escuro demais pro celular; `NEUTRO` tira o lilás ou o amarelo da camisa branca sem tocar na pele.
 
 ## Movimento e transição
-- **Zoom lento:** 1,00 → 1,035 ao longo de cada plano (dele ou B-roll), centrado no rosto (L, M e C calculados de `ROSTO_FONTE`).
+- **Zoom lento:** 1,00 → 1,035 ao longo de cada plano (dele ou B-roll), centrado no rosto (L, M e C calculados de `ROSTO_FONTE`). Se um objeto encosta na borda, passe o `centro` do plano em cima dele, senão o zoom o corta.
 - **Entrada do B-roll:** 5 quadros de "zoom com desfoque".
   - Zoom extra: +0,03, +0,07, +0,08, +0,04 e +0,015.
   - Desfoque: 2, 5, 5,5, 3 e 1,2 px.
   - Vem com whoosh rápido. A volta pro rosto é corte seco.
 - **Batida principal** (`projeto.BATIDA`, uma por vídeo): flash branco de 0,42 caindo em 5 quadros, tremor de ±11/9 px em 7 quadros e impacto grave.
+
+## Ilustração
+Colagem de papel sobre o azul da marca (`references/ilustracao.md`). Já sai pronta: não recebe filtro, zoom lento nem o desfoque de entrada. O corte pra ela e o da volta são secos.
 
 ## Enquadramento
 - **Recortes do 4K girado (2160x3840):**

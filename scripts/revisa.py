@@ -35,6 +35,14 @@ print('quadros', len(fr), '| esperado', edl['total'])
 if len(fr) != edl['total']:
     problemas.append('numero de quadros diferente do esperado')
 
+# 0) comeco: a pessoa ja falando no 1o quadro ("essa introducao diminui retencao", 28/12/2026)
+p0, b0 = edl['pecas'][0], B[0]
+voz0 = PAL[b0['id']][0][1] if b0['tipo'] == 'fala' and b0['id'] in PAL else None
+print('\n== comeco: 1o plano %s, 1a palavra em %s' % (p0['tipo'], 'sem fala' if voz0 is None else '%.2f s' % voz0))
+if p0['tipo'] != 'int' or voz0 is None or voz0 > 0.25:
+    print('   <-- TEM INTRODUCAO')
+    problemas.append('o video nao comeca com a pessoa falando: tire a introducao (1o plano dela, 1a palavra ate 0,25 s)')
+
 # 1) pontas das falas: termina em frase inteira? respiro antes da cartela?
 print('\n== pontas das falas')
 for i, b in enumerate(B):
@@ -67,6 +75,14 @@ for i, b in enumerate(B):
     if nivel > -38:
         print('%-6s termina com a voz a %.0f dB  <-- CORTANDO A CAUDA' % (b['id'], nivel))
         problemas.append(f"{b['id']}: fala termina com a voz ainda soando ({nivel:.0f} dB): estenda o fim ate a palavra morrer")
+
+# 1aa) gaguejo e palavra repetida (o Whisper esconde): som quase igual duas vezes seguidas
+import repete
+print('\n== som repetido (gaguejo)')
+for s_, a_, b_, p_, q_ in repete.mede(f'{TMP}/voz.wav', PAL)[:3]:
+    print('%.2f  %.2f s x %.2f s | %s | %s' % (s_, a_, b_, p_, q_))
+    if s_ >= repete.LIMITE:
+        problemas.append(f'som repetido em {a_:.2f} s e {b_:.2f} s ({p_}): ouvir, pode ser gaguejo')
 
 # 1b) entrada depois das cartelas: a fala tem que comecar logo (<= 0,2 s)
 print('\n== entrada da fala depois das cartelas')
@@ -109,7 +125,7 @@ for b in B:
 print('\n== tom por plano (L, a, b no video final)')
 tons = []
 for pc in edl['pecas']:
-    if pc['tipo'] in ('card', 'fim'):
+    if pc['tipo'] in ('card', 'fim', 'arte'):   # ilustracao tem paleta propria
         continue
     q = pc['tl'] + pc['quadros'] // 2
     if q >= len(fr) or na_tipo(q):
@@ -143,7 +159,8 @@ print('== audio: I', re.findall(r'I:\s+(-?[\d.]+) LUFS', o)[-1], 'LUFS | pico', 
 
 # 6) folhas: emendas e varredura
 fnt = fonte_qa(14)
-cortes = sorted(set(pc['tl'] for pc in edl['pecas'] if pc['tl'] > 0))
+_an = {pc['tl'] + pc['quadros']: pc for pc in edl['pecas']}   # a ilustracao segue de um bloco pro outro: ali nao tem corte
+cortes = sorted(set(pc['tl'] for pc in edl['pecas'] if pc['tl'] > 0 and not (pc['tipo'] == 'arte' and _an.get(pc['tl'], {}).get('tipo') == 'arte')))
 for fi in range(0, len(cortes), 8):
     g = cortes[fi:fi + 8]
     folha = Image.new('RGB', (w * 4, (h + 18) * len(g)), (0, 0, 0))

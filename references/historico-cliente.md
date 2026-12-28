@@ -12,7 +12,7 @@
   - `FORMATO: Reels`;
   - `TEMA`;
   - `VÍDEO: IDENTIDADE VISUAL CLIENTE > PRIME TECNOLOGIA > AUDIOVISUAL > 2026 > NOVEMBRO > ROTEIRO 03`;
-  - `CAPA` (texto da capa e do gancho);
+  - `CAPA` (texto da imagem de capa);
   - `LEGENDA` (texto do post, com hashtags).
 - Se já houver uma montagem anterior, ela vem como link do OneDrive da agência (pasta compartilhada de edição, por mês).
 - A página do card só mostra o texto com JavaScript. Para ler a descrição inteira, use o `innerText` do bloco "Descrição".
@@ -29,7 +29,7 @@
 
 ## Documentário do Bierley ("Foi assim que um cafezinho se transformou em um sistema de cartório"), dez/2026: APROVADO
 - **Formato:** entrevista com cara de documentário, 2:10.
-- **Gancho:** banco do Magnific (café sendo servido) + título.
+- **Gancho:** banco do Magnific (café sendo servido) + título. Hoje não se usa mais: ver "Regras de 28/12/2026".
 - **Lower third:** "BIERLEY SOUZA / Sócio-administrador da Prime Tecnologia".
 - **Placas:** "GOIÂNIA · 2001" e "UBERLÂNDIA · 2026".
 - **Cartelas:** as perguntas do entrevistador, no estilo do feed.
@@ -64,6 +64,14 @@
   - flash, tremor e impacto no "meses";
   - fim reconstruído: "Agora que você já sabe… suporte" virou tipografia e o convite veio do outro take, olhando pra câmera.
 - **Legenda do post:** a do card, sem mudar nada.
+
+## Regras de 28/12/2026 (Reels aprovado: "ficou muito bom")
+- **Sem introdução.** "O início deve ser já entrando com ele falando, essa introdução diminui retenção." Vale para todo Reels da Prime.
+- **Trecho difícil de entender vira ilustração**, com arte do banco do Magnific "pra não ficar com cara de Claude" (`ilustracao.md`). Entregue também a versão sem ela.
+- **Tropeço de fala se conserta** no som e se cobre com outra imagem (`fala.md`).
+- **Revisor independente** antes de mostrar (`revisao.md`, item 5).
+- **Memória do computador:** no máximo 2 renders ao mesmo tempo.
+- **Legenda do post:** se a edição mudar o sentido do vídeo, a sugestão de legenda vai no comentário do card, com o porquê em uma linha. A do card não muda sem a equipe aceitar.
 
 ## Projetos de referência (no computador do Diógenes)
 - `USE-VIDEO/PRIME CAFEZINHO/`: o do Bierley. Scripts da 1ª geração e `project.md` com todas as revisões.

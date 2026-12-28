@@ -218,6 +218,9 @@ def inicio_bloco(w):
     return 0.0
 
 
+QUEBRA = {id(PAL[b][i]) for b, ii in getattr(P, 'QUEBRAS', {}).items() if b in PAL for i in ii}   # palavra que sempre comeca legenda nova
+
+
 def legendas():
     """oracoes (quebra em , . ?) empacotadas em legendas de ate 2 linhas e ~4,4 s; nada de legenda durante a tipografia
     (o texto ja esta na tela); fala do telefone sempre separada"""
@@ -253,6 +256,9 @@ def legendas():
     for ws, limite in trechos:
         oracoes, o = [], []
         for w in ws:
+            if id(w) in QUEBRA and o:
+                oracoes.append(o)
+                o = []
             o.append(w)
             if w[0][-1] in ',.?':
                 oracoes.append(o)
@@ -262,7 +268,7 @@ def legendas():
         pedacos = [p for oc in oracoes for p in _divide(oc)]
         grupos = []
         for p in pedacos:
-            if grupos:
+            if grupos and id(p[0]) not in QUEBRA:
                 ant = grupos[-1]
                 # nao emenda frase nova numa legenda que ja terminou em ponto (so pergunta curta, tipo "Uma frase?")
                 fim_frase = ant[-1][0][-1] == '.' or (ant[-1][0][-1] == '?' and len(ant) > 3)
@@ -419,7 +425,7 @@ def sombra_inferior(fr, alfa):
 
 
 def lower_third(fr, k):
-    sai = 1 - ease((k - 160) / 14)
+    sai = 1 - ease((k - getattr(P, 'LT_FIM', 160)) / 14)
     if sai <= 0 or not NOME:
         return
     sombra_inferior(fr, ease(k / 6) * sai)
@@ -536,8 +542,14 @@ def acha_tipo(T):
     prox = depois[0] if depois else fim + 0.6
     b0 = [x for x in BLOCOS if x['id'] == T['blocos'][0]][0]['ini'] / FPS
     t0 = max(tempos[0] - 0.08, b0)   # nunca antes do bloco (nao invade a cartela)
+    corte = max([p['tl'] / FPS for p in edl['pecas'] if p['tl'] / FPS <= tempos[0] + 1e-6], default=b0)
+    if tempos[0] - corte < 0.5:      # troca de plano logo antes da 1a palavra: ja entra desfocado no corte (nada de 2 ou 3 quadros nitidos)
+        t0 = max(corte, b0)
     bN = [x for x in BLOCOS if x['id'] == T['blocos'][-1]][0]
-    t1 = min(fim + 0.40, prox - 0.06, (bN['ini'] + bN['n']) / FPS)   # nem depois do bloco (nao cobre o plano seguinte)
+    fim_b = (bN['ini'] + bN['n']) / FPS
+    t1 = min(fim + 0.40, prox - 0.06, fim_b)   # nem depois do bloco (nao cobre o plano seguinte)
+    if not depois and fim_b - t1 < 0.35:       # sobra curta: segura ate a troca (senao o rosto pisca calado por 2 ou 3 quadros)
+        t1 = fim_b
     return tempos, fim, t0, t1
 
 
@@ -597,7 +609,7 @@ def prepara_tipos():
                 for s in sil:
                     corte.append((ini + (fimp - ini) * acum / tot * 0.92, int(f.getlength(txt[:acum + len(s)])) + (6 if acum + len(s) == tot else 0)))
                     acum += len(s)
-                itens.append(dict(im=im, x=x, y=y, t=ini, silabas=corte))
+                itens.append(dict(im=im, x=x, y=y, t=ini, silabas=corte, txt=txt))
                 x += f.getlength(txt + ' ')
                 k += 1
             fim_x = x - f.getlength(' ')
@@ -607,7 +619,7 @@ def prepara_tipos():
                                  % (ln, fim_x, limite))
             y += alturas[li]
         # tipografia que comeca colada num corte (ex.: logo depois da cartela) ja entra desfocada, sem mostrar o plano nitido
-        no_corte = any(abs(t0 - b['ini'] / FPS) < 1.5 / FPS for b in BLOCOS)
+        no_corte = any(abs(t0 - p['tl'] / FPS) < .5 / FPS for p in edl['pecas'])
         out.append(dict(t0=t0, t1=t1, itens=itens, no_corte=no_corte))
     return out
 
@@ -681,7 +693,8 @@ CTX = {}
 
 def prepara():
     legs = legendas()
-    json.dump(legs, open(f'{E}/legendas.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    if '--faixa' not in sys.argv:
+        json.dump(legs, open(f'{E}/legendas.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     CTX['legs'] = legs
     CTX['leg_imgs'] = {}
     bl_de = np.zeros(TOTAL, int)
@@ -697,8 +710,8 @@ def prepara():
     fb = [x for x in BLOCOS if x['tipo'] == 'fala'][-1]
     CTX['fone_ultimo'] = fb['ini'] + fb['n'] - 1
     # lower third quando ele aparece pela 1a vez (depois do B-roll do comeco do s1)
-    p1 = [p for p in edl['pecas'] if p['tipo'] == 'int'][0]
-    CTX['lt0'] = p1['tl']
+    ints = [p for p in edl['pecas'] if p['tipo'] == 'int']
+    CTX['lt0'] = ints[min(getattr(P, 'LT_PLANO', 0), len(ints) - 1)]['tl']   # LT_PLANO: em qual aparicao dele o nome entra
     CTX['tipos'] = prepara_tipos()
     # v3: peca de cada quadro (zoom lento, luz no rosto, transicao com desfoque)
     pecas = edl['pecas']
@@ -709,12 +722,13 @@ def prepara():
     cortes = []
     for i in range(1, len(pecas)):
         a, b = pecas[i - 1], pecas[i]
-        if b['tipo'] == 'br' and a['tipo'] in ('br', 'int') and b['bloco'] != 'hook':   # so na entrada do B-roll (volta pro rosto e corte seco)
+        if b['tipo'] in ('br', 'stock') and a['tipo'] in ('br', 'int', 'stock') and b['bloco'] != 'hook':   # so na entrada do B-roll (volta pro rosto e corte seco)
             cortes.append(b['tl'])
     CTX['cortes_br'] = cortes
     CTX['t_batida'] = None
     if P.BATIDA is not None and P.BATIDA < len(CTX['tipos']):   # golpe principal: 1a palavra de varias silabas da tipografia
-        it = [it for it in CTX['tipos'][P.BATIDA]['itens'] if len(it['silabas']) > 1]
+        alvo = getattr(P, 'BATIDA_PALAVRA', None)   # ou a palavra escolhida no projeto
+        it = [it for it in CTX['tipos'][P.BATIDA]['itens'] if (_norm(it['txt']) == _norm(alvo) if alvo else len(it['silabas']) > 1)]
         CTX['t_batida'] = it[0]['t'] if it else None
 
 
@@ -747,13 +761,15 @@ def camera(f, fr):
     """filtro elegante, zoom lento em todo plano, transicao com desfoque na entrada do B-roll, tremor na batida principal."""
     i = CTX['peca_de'][f]
     p = edl['pecas'][i] if i >= 0 else None
-    if p is None or p['tipo'] not in ('int', 'br'):
+    if p is not None and p['tipo'] == 'arte':   # ilustracao: ja vem pronta, sem filtro nem zoom
+        return fr
+    if p is None or p['tipo'] not in ('int', 'br', 'stock'):
         return FI.aplica(fr, f)
     rosto = ROSTO[p['enq']] if p['tipo'] == 'int' else None
     fr = FI.aplica(fr, f, rosto)
     k = f - p['tl']
     z = 1.0 + 0.035 * k / max(1, p['quadros'] - 1)
-    cx, cy = (rosto[0], rosto[1]) if rosto else (W / 2, H * 0.45)
+    cx, cy = (rosto[0], rosto[1]) if rosto else p.get('centro', (W / 2, H * 0.45))
     borra, extra = 0.0, 0.0
     for c in CTX['cortes_br']:
         d = f - c
@@ -791,7 +807,7 @@ def desenha(f, fr):
             return out
     if b['tipo'] == 'hook':
         hook(fr, k, b['n'])
-    if 0 <= f - CTX['lt0'] < 175:
+    if 0 <= f - CTX['lt0'] < getattr(P, 'LT_FIM', 160) + 15:
         lower_third(fr, f - CTX['lt0'])
     for s0, s1, txt, ys in CTX['sup']:
         if s0 <= f < s1:
@@ -814,6 +830,28 @@ def desenha(f, fr):
     return fr
 
 
+def faixa_video(saida, a, b):
+    """quadros [a, b) do video final, sem som, no mesmo x264 do render inteiro"""
+    dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{max(0, (a - 0.4) / FPS):.5f}', '-i', f'{TMP}/base.mov', '-frames:v', str(b - a), '-vf',
+                            'scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24',
+                            '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
+    enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30000/1001', '-i', '-',
+                            '-vf', 'scale=in_color_matrix=bt709:out_color_matrix=bt709:in_range=pc:out_range=tv,format=yuv420p',
+                            '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-profile:v', 'high', '-level', '4.2', '-threads', '3',
+                            '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', saida], stdin=subprocess.PIPE)
+    for f in range(a, b):
+        raw = dec.stdout.read(W * H * 3)
+        if len(raw) < W * H * 3:
+            raise SystemExit(f'faltou o quadro {f}')
+        fr = np.frombuffer(raw, np.uint8).reshape(H, W, 3).astype(np.float32) / 255
+        enc.stdin.write((np.clip(desenha(f, fr.copy()), 0, 1) * 255 + 0.5).astype(np.uint8).tobytes())
+    enc.stdin.close()
+    enc.wait()
+    dec.stdout.close()
+    dec.wait()
+    print('faixa', a, b, saida, flush=True)
+
+
 def main():
     args = sys.argv[1:]
     prepara()
@@ -830,6 +868,8 @@ def main():
         folha.save(args[args.index('--png') + 2] if len(args) > args.index('--png') + 2 else f'{E}/verify/frames.jpg', quality=88)
         return
     saida = args[0] if args and not args[0].startswith('--') else f'{E}/previa.mp4'
+    if '--faixa' in args:   # um pedaco so da imagem, sem som (compoe_paralelo.py junta)
+        return faixa_video(saida, *map(int, args[args.index('--faixa') + 1:args.index('--faixa') + 3]))
     dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', f'{TMP}/base.mov', '-vf',
                             'scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24',
                             '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)

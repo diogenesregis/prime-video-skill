@@ -16,7 +16,9 @@ import filtro as FI
 
 take = sys.argv[1] if len(sys.argv) > 2 else P.CAPA['take']
 t = float(sys.argv[2]) if len(sys.argv) > 2 else P.CAPA['tempo']
-linhas = P.CAPA.get('linhas') or P.GANCHO
+linhas = P.CAPA.get('linhas') or getattr(P, 'GANCHO', None)
+if not linhas:
+    sys.exit("escreva o texto da capa em projeto.CAPA['linhas'] (o campo CAPA do card, em ate 3 linhas; *palavra* = azul)")
 c = P.ENQ['C']
 lut = f'luts/int_{take}.cube'   # relativo a _render (o ffmpeg roda la dentro): "C:" quebra o filtro no Windows
 vf = (f"{P.GIRO_FALA},crop={c[0]}:{c[1]}:{c[2]}:{c[3]},scale=1080:1920:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt709,"

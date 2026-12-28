@@ -39,6 +39,8 @@ def ataques(a, b):
 edl = json.load(open(f'{E}/edl.json', encoding='utf-8'))
 PAL = json.load(open(f'{E}/palavras.json', encoding='utf-8'))
 import projeto as P
+_M = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tempos_palavras.json')
+MARCAS = json.load(open(_M, encoding='utf-8')) if os.path.exists(_M) else {}   # lidas no espectrograma: ja sao o ataque
 
 
 class CP:
@@ -54,13 +56,16 @@ for T in CP.TIPOS:
     final, ult = [], 0
     for w in sel:
         cand = [t for t in at if abs(t - w[1]) <= 0.10 and t > ult + 0.05]   # so prende se o ataque estiver a 100 ms
+        if w[3] in MARCAS:
+            cand = []
         t = min(cand, key=lambda t: abs(t - w[1])) if cand else w[1]
         final.append(t)
         ult = t
     def p_src(t, bid):
         b = [x for x in edl['blocos'] if x['id'] == bid][0]
         return round(b['a'][1] + (t - b['ini'] / FPS) * b['vel'], 3)
-    res.append(dict(inicio=[p_src(t, w[3]) for t, w in zip(final, sel)], fim=p_src(sel[-1][2], sel[-1][3])))
+    fb = [x for x in edl['blocos'] if x['id'] == sel[-1][3]][0]['a'][2] + 0.049   # o Whisper as vezes poe o fim da ultima palavra depois do bloco
+    res.append(dict(inicio=[p_src(t, w[3]) for t, w in zip(final, sel)], fim=min(p_src(sel[-1][2], sel[-1][3]), fb)))
     print(' / '.join(T['linhas']))
     print('   whisper :', [round(w[1], 2) for w in sel])
     print('   ataque  :', [round(t, 2) for t in final], 'fim %.2f' % sel[-1][2])

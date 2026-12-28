@@ -68,7 +68,8 @@ def voz():
             prox = blocos[i + 1] if i + 1 < len(blocos) else None
             ultimo[bl['id']] = prox is None or prox['tipo'] in ('card', 'fim')
     for (a, x), nv in zip(pedacos, niveis):
-        g = float(np.clip(alvo - nv, -3, 3))
+        lim = getattr(P, 'NIVEL_MAX', 3)   # quem fala com muita variacao de volume pede mais que +-3 dB
+        g = float(np.clip(alvo - nv, -lim, lim))
         x = x * 10 ** (g / 20)
         x[:f] *= rampa(f)
         fo = int(0.15 * SR) if ultimo.get(a['bloco']) else f
@@ -110,7 +111,10 @@ def efeitos():
             h = 480
             n = len(x) // h
             env = np.sqrt((x[:n * h].reshape(n, h) ** 2).mean(1))
-            cache[e['som']] = (x, int(np.argmax(env)) * h)
+            q = int(np.argmax(env))
+            if e['som'] == 'impacto':   # o grave cresce devagar (pico 0,4 s depois): na palavra cai o ataque, senao ele soa antes dela
+                q = int(np.argmax(env > env.max() * 10 ** (-10 / 20)))
+            cache[e['som']] = (x, q * h)
         x, pico = cache[e['som']]
         x = x * 10 ** (e['db'] / 20)
         if e.get('dur'):
@@ -127,6 +131,11 @@ def efeitos():
 
 if __name__ == '__main__':
     v, ativo = voz()
+    # nivel de entrada da compressao sempre igual (-20 LUFS) e sem estourar de novo o pico que o adeclip refez acima de 0 dBFS
+    v = v * (0.5 / (np.abs(v).max() + 1e-9))
+    grava(f'{TMP}/voz_crua.wav', v)
+    l0, _ = lufs(f'{TMP}/voz_crua.wav')
+    v = v * min(10 ** ((-20 - l0) / 20), 0.97 / (np.abs(v).max() + 1e-9))
     grava(f'{TMP}/voz_crua.wav', v)
     # voz: passa-alta, compressao leve, depois normaliza (2 passadas) para -16 LUFS
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{TMP}/voz_crua.wav', '-af',
@@ -151,7 +160,7 @@ if __name__ == '__main__':
                     'equalizer=f=2600:t=q:w=1.1:g=-4.5', f'{TMP}/trilha_eq.wav'], check=True)
     m = le(f'{TMP}/trilha_eq.wav', canais=2)[:N]
     m = np.pad(m, ((0, max(0, N - len(m))), (0, 0)))
-    BAIXO = float(os.environ.get('TRILHA_BAIXO', '-17.0'))   # dB sob a voz
+    BAIXO = float(os.environ.get('TRILHA_BAIXO', '-15.5'))   # dB sob a voz
     ALTO = BAIXO + 7.0                                      # nos cards / abertura / fim
     env = np.full(N, ALTO, np.float32)
     # regioes de voz com rampas: desce 250 ms antes, sobe 200 ms depois

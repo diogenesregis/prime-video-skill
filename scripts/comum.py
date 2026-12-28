@@ -13,11 +13,29 @@ except Exception:
     pass
 
 # edit/ do projeto = pasta-mae de src/ ; os renders pesados ficam em edit/_render (pode apagar e refazer)
-E = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# (PRIME_EDIT aponta pra outra pasta de trabalho: duas versoes do mesmo projeto rodando ao mesmo tempo)
+E = os.environ.get('PRIME_EDIT') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TMP = os.environ.get('PRIME_RENDER', os.path.join(E, '_render'))
-os.makedirs(TMP, exist_ok=True)
+if os.path.isdir(os.path.join(E, 'src')):   # so dentro de um projeto (rodando da pasta da skill, nao cria nada)
+    os.makedirs(TMP, exist_ok=True)
 FPS = 30000 / 1001
 SR = 48000
+# quantos renders ao mesmo tempo: cada um usa 1 a 1,5 GB de memoria. 2 deixa o computador livre pro resto (com 4, um computador ficou sem memoria e travou)
+PARALELO = max(1, int(os.environ.get('PRIME_PARALELO', '2')))
+
+
+def pasta_cliente(sub=''):
+    """pasta da Prime no OneDrive da agencia, achada neste computador (Mac: ~/Library/CloudStorage/OneDrive-*; Windows:
+    %OneDrive% e "OneDrive - *" na pasta do usuario). PRIME_CLIENTE manda, se existir."""
+    casa, dentro = os.path.expanduser('~'), os.path.join('Identidade Visual Clientes', 'PRIME TECNOLOGIA')
+    raizes = [os.environ.get(k) for k in ('OneDriveCommercial', 'OneDrive')] + sorted(glob.glob(os.path.join(casa, 'Library', 'CloudStorage', 'OneDrive*')))
+    raizes += sorted(glob.glob(os.path.join(casa, 'OneDrive*'))) + sorted(glob.glob(os.path.join(casa, '*', 'Identidade Visual Clientes')))
+    cand = [os.environ.get('PRIME_CLIENTE')] + [os.path.join(r, dentro) for r in raizes if r] + [os.path.join(r, 'PRIME TECNOLOGIA') for r in raizes if r]
+    achou = next((c for c in cand if c and os.path.isdir(c)), None)
+    if not achou:
+        print('AVISO: nao achei "Identidade Visual Clientes/PRIME TECNOLOGIA" no OneDrive deste computador: escreva o caminho em projeto.PASTA')
+        achou = dentro
+    return os.path.join(achou, *[p for p in sub.replace('\\', '/').split('/') if p])
 
 
 def le_audio(path, ss=None, to=None, canais=1, sr=SR):
@@ -31,11 +49,11 @@ def le_audio(path, ss=None, to=None, canais=1, sr=SR):
     return x.reshape(-1, canais) if canais > 1 else x.copy()
 
 
-def grava_audio(path, x, sr=SR):
+def grava_audio(path, x, sr=SR, codec='pcm_s24le'):   # 'pcm_f32le' quando a voz passa de 0 dBFS (o adeclip refaz picos acima)
     x = np.asarray(x, np.float32)
     canais = 1 if x.ndim == 1 else x.shape[1]
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(sr), '-ac', str(canais), '-i', '-',
-                    '-c:a', 'pcm_s24le', path], input=x.tobytes(), check=True)
+                    '-c:a', codec, path], input=x.tobytes(), check=True)
 
 
 def energia_db(x, sr=16000, hop_s=0.01):
@@ -52,7 +70,8 @@ def transcreve(wav, prompt=None, palavras=True):
     """Whisper local (gratis). Devolve [(palavra, inicio, fim), ...] e o texto. Mac: mlx-whisper; Windows: faster-whisper."""
     try:
         import mlx_whisper
-        r = mlx_whisper.transcribe(wav, path_or_hf_repo='mlx-community/whisper-large-v3-mlx', language='pt',
+        m = os.environ.get('WHISPER_MODELO', 'large-v3')
+        r = mlx_whisper.transcribe(wav, path_or_hf_repo='mlx-community/whisper-' + m + ('' if m.endswith('turbo') else '-mlx'), language='pt',
                                    word_timestamps=palavras, condition_on_previous_text=False,
                                    **({'initial_prompt': prompt} if prompt else {}))
         ws = [(x['word'].strip(), float(x['start']), float(x['end'])) for s in r['segments'] for x in s.get('words', [])]

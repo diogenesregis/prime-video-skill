@@ -5,6 +5,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from comum import E, TMP, FPS
 import projeto as P
+from telas_sede import EVITAR, TELA
 
 CARDS = P.CARDS
 
@@ -13,9 +14,27 @@ def fonte(clipe):
     """arquivo de cada clipe: take de fala, banco (stock) ou B-roll da sede"""
     if clipe in P.TAKES:
         return os.path.join(P.PASTA, P.TAKES[clipe])
+    if clipe in getattr(P, 'ARTE', {}):   # ilustracao pronta (video sem som, 29,97 qps), relativa a _render
+        return os.path.join(TMP, P.ARTE[clipe])
     if clipe in P.STOCK:
         return os.path.join(E, P.STOCK[clipe])
-    return os.path.join(P.PASTA, P.BROLLS, f'{clipe}.MP4')
+    f = os.path.join(P.PASTA, P.BROLLS, f'{clipe}.MP4')
+    for tratado in (f'{TMP}/brolls/{clipe}.MOV', f[:-4] + '.MOV'):   # B-roll com a tela borrada (borra_tela.py) sai em ProRes
+        if os.path.exists(tratado) and not os.path.exists(f):
+            return tratado
+    return f
+
+
+def avisos(pecas):
+    """B-roll que ja deu problema: o que nao usar e o que so vale com a tela borrada"""
+    out = []
+    for p in pecas:
+        if p['tipo'] == 'br' and p['clipe'] in EVITAR:
+            out.append('%.2f s: %s nao usar (%s)' % (p['tl'] / FPS, p['clipe'], EVITAR[p['clipe']]))
+        elif p['tipo'] == 'br' and p['clipe'] in TELA:
+            out.append('%.2f s: %s mostra a tela do sistema. Se der pra ler numero, nome ou endereco, use a versao borrada (python src/borra_tela.py)'
+                       % (p['tl'] / FPS, p['clipe']))
+    return out
 
 
 def _frases():
@@ -44,6 +63,7 @@ def nq(seg):
 def monta():
     FR = _frases()
     t = 0
+    arte0 = {}   # quadro da linha do tempo em que cada ilustracao comeca
     out, pecas, auds = [], [], []
     for b in P.BLOCOS:
         b = dict(b)
@@ -61,12 +81,19 @@ def monta():
             for k, (ate, vis) in enumerate(b['vis']):
                 k1 = n if k == len(b['vis']) - 1 else nq((ate - a0) / P.VEL)
                 dur = k1 - k0
+                if vis[0] == 'int' and clip not in P.TAKES:   # fala consertada (conserta_fala.py): a boca nao bate mais
+                    sys.exit('%s usa a fala consertada %s: cubra com B-roll, banco, ilustracao ou tipografia, nunca com o rosto' % (b['id'], clip))
                 if vis[0] == 'int':
                     pecas.append(dict(bloco=b['id'], tipo='int', clipe=clip, enq=vis[1], ent=ant, quadros=dur, tl=t + k0, vel=P.VEL))
+                elif vis[0] == 'arte':   # a ilustracao e um video so, que segue de um bloco pro outro
+                    q0 = t + k0 - arte0.setdefault(vis[1], t + k0)
+                    pecas.append(dict(bloco=b['id'], tipo='arte', clipe=vis[1], enq='L', ent=round(q0 / FPS, 4), q0=q0, quadros=dur, tl=t + k0))
                 else:
                     pc = dict(bloco=b['id'], tipo=vis[0], clipe=vis[1], enq='L', ent=vis[2], quadros=dur, tl=t + k0)
-                    if len(vis) > 3:
+                    if len(vis) > 3 and vis[3]:
                         pc['recorte'] = list(vis[3])
+                    if len(vis) > 4:   # ponto que fica parado no zoom lento (px do video): objeto que encosta na borda
+                        pc['centro'] = list(vis[4])
                     pecas.append(pc)
                 ant = a0 + k1 / FPS * P.VEL
                 k0 = k1
@@ -97,5 +124,7 @@ if __name__ == '__main__':
     print('total %.2f s; trilha %s' % (total / FPS, P.MUSICA['arquivo']))
     for p in pecas:
         print('   %-6s %-5s %-6s %-2s ent %7.3f  %4d q  tl %.2f' % (p['bloco'], p['tipo'], p['clipe'], p['enq'] or '', p['ent'], p['quadros'], p['tl'] / FPS))
+    for x in avisos(pecas):
+        print('AVISO', x)
     json.dump(dict(blocos=blocos, pecas=pecas, auds=auds, total=total, musica=P.MUSICA, card_dur={}),
               open(f'{E}/edl.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

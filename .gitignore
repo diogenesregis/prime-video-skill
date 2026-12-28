@@ -1,3 +1,6 @@
 __pycache__/
 .DS_Store
 assets/marca/
+# so na copia da agencia
+interno/
+_render/

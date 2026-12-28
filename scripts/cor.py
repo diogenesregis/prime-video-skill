@@ -89,11 +89,27 @@ def transforma(lab, s, r, perfil=None):
     return np.stack([np.clip(L2, 0, 100), a2 * sat, b2 * sat], -1)
 
 
-def grava_cube(path, s, r, N=33, perfil=None):
+def clareia(lab, gama):
+    """levanta a exposicao de um plano escuro demais (projeto.CLAREIA), sem mexer no preto nem no branco"""
+    if gama != 1.0:
+        lab[..., 0] = 100 * (np.clip(lab[..., 0], 0, 100) / 100) ** (1 / gama)
+    return lab
+
+
+def neutraliza(lab, ab):
+    """tira a dominante so dos claros sem cor (camisa branca lilas), sem tocar na pele nem nas sombras (projeto.NEUTRO)"""
+    if ab:
+        L, c = lab[..., 0], np.hypot(lab[..., 1], lab[..., 2]); sm = lambda x: x * x * (3 - 2 * x)
+        w = sm(np.clip((L - 38) / 27, 0, 1)) * (1 - sm(np.clip((c - 13) / 11, 0, 1)))
+        lab[..., 1] += ab[0] * w; lab[..., 2] += ab[1] * w
+    return lab
+
+
+def grava_cube(path, s, r, N=33, perfil=None, gama=1.0, ab=None):
     g = np.linspace(0, 1, N)
     B, G, R = np.meshgrid(g, g, g, indexing='ij')   # R varia mais rapido
     rgb = np.stack([R, G, B], -1).reshape(-1, 3)
-    out = lab2rgb(transforma(rgb2lab(rgb), s, r, perfil))
+    out = lab2rgb(neutraliza(clareia(transforma(rgb2lab(rgb), s, r, perfil), gama), ab))
     with open(path, 'w', encoding='utf-8') as f:
         f.write(f'LUT_3D_SIZE {N}\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 1 1 1\n')
         for v in out:
@@ -133,8 +149,9 @@ if __name__ == '__main__':
             continue
         fr = quadros(p)
         s = stats(fr)
-        grava_cube(f'{TMP}/luts/{i:03d}.cube', s, ref)
-        depois = stats([lab2rgb(transforma(rgb2lab(f), s, ref)) for f in fr])
+        gama = getattr(P, 'CLAREIA', {}).get(p['clipe'], 1.0)
+        grava_cube(f'{TMP}/luts/{i:03d}.cube', s, ref, gama=gama, ab=getattr(P, 'NEUTRO', {}).get(p['clipe']))
+        depois = stats([lab2rgb(clareia(transforma(rgb2lab(f), s, ref), gama)) for f in fr])
         linhas.append('%03d %-6s %-7s antes L %5.1f +-%4.1f a %5.1f b %5.1f p98 %5.1f  ->  depois L %5.1f +-%4.1f a %5.1f b %5.1f p98 %5.1f'
                       % (i, p['bloco'], p['clipe'], s['mL'], s['sL'], s['ma'], s['mb'], s['p98'],
                          depois['mL'], depois['sL'], depois['ma'], depois['mb'], depois['p98']))
